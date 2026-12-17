@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-16T00:00:00+07:00",
-  "note": "Starter list of presenters named in the 29 Oct agenda draft. Replace it from Admin > Attendees by pasting your Excel list.",
+  "updated": "2026-12-17T00:00:00+08:00",
+  "note": "From LC 2027 Internal Name List (16 Dec 2026). Replace from Admin > Attendees. Optional \"greet\": the name used in \"Welcome, …\" when it is not the first word of the name.",
   "people": [
     {
       "name": "Robert Pye",
@@ -9,140 +9,493 @@
       "region": ""
     },
     {
+      "name": "Lay Moi Kow",
+      "title": "Executive Director, Global Operations",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Tom Sand-Kristensen",
+      "title": "Chief Financial Officer",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Sandy Chew",
+      "title": "Executive Director, Global Commercial",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Patrick Meredith",
+      "title": "Strategic Projects and Business Development",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Roxana Nitu",
+      "title": "Global Director, Commercial Excellence",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Kerim Oner",
+      "title": "Regional Commercial Director, EMEA & Americas",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Ismaila Abubakar",
+      "title": "Business Development Manager, Africa",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Svetlana Zhukova",
+      "title": "Sales Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Tahseen Zada",
+      "title": "Key Account Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Anang Junaedi",
+      "title": "Senior Sales Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Willy Kwanda",
+      "title": "Sales Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Hanna Gaminde",
+      "title": "Manager, Global Market Insights",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Justin Lin",
+      "title": "Commercial Operations Lead",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Jennifer Sperry",
+      "title": "Market Development Director",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Felicia Ophira",
+      "title": "Sales Manager, Asia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Larry Li",
+      "title": "Sales Manager, Asia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Nur Kholifah",
+      "title": "Sales Manager, Indonesia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Dody Dhama",
+      "title": "Sales Manager, Indonesia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Sri Listianingsih",
+      "title": "Sales Manager, Indonesia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Winand Roosen",
+      "title": "Sales Manager, EU",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Lucky Ehibhatiemen Ehiremen",
+      "title": "Sales Manager, Africa",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Kamal Mammadov",
+      "title": "Sales Manager, Central Asia/Azerbaijan",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Satyendra Yadav",
+      "title": "Sales Manager, ME",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Yance Halim",
+      "title": "Regional Commercial Director, Asia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Lee Lai See",
+      "title": "Global Director, Accounting and Reporting",
+      "company": "Filtrona",
+      "region": "",
+      "greet": "Lai See"
+    },
+    {
+      "name": "Nicholas Soon",
+      "title": "Global Director, Treasury",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Vaibhav Sanghvi",
+      "title": "Global Director, Tax",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Andrey Gutnikov",
+      "title": "Global Director, FP&A",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Endah Sriwulan",
+      "title": "Financial Controller - Indonesia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Theppratan Wongwat-Anan",
+      "title": "Financial Controller - Thailand",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Harsh Baid",
+      "title": "Finance Controller - JV",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Püspöki Péter",
+      "title": "Financial Controller - Hungary",
+      "company": "Filtrona",
+      "region": "",
+      "greet": "Péter"
+    },
+    {
+      "name": "Angela Meredith",
+      "title": "Financial Controller - GSO",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Richar Benitez",
+      "title": "Financial Controller - Paraguay",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Ronald Aranha",
+      "title": "Financial Controller - Dubai",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Somaya Fakir",
+      "title": "Global Director, Legal, Compliance, Risk & Governance",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Danny Ong",
+      "title": "Global Director, Technology",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Qi Man Fei",
+      "title": "Business Analyst - Salesforce, NPI & AI",
+      "company": "Filtrona",
+      "region": "",
+      "greet": "Man Fei"
+    },
+    {
+      "name": "Nah Mia Juat",
+      "title": "Senior Manager, Global IT Business System",
+      "company": "Filtrona",
+      "region": "",
+      "greet": "Mia Juat"
+    },
+    {
+      "name": "Yvonne Koh",
+      "title": "Global Head of HR",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Shelina Quek",
+      "title": "Global HR Business Partner",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Myra Koh",
+      "title": "Global HR Business Partner",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Johnson Panggabean",
+      "title": "Site HR Manager - Surabaya",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Shibu Mathew Joseph",
+      "title": "Site HR Manager - Dubai",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Maaran Nadarajah",
+      "title": "Global Head of Innovations",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Ian Anindya",
+      "title": "Director, China Development Centre",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Kumaraguru Parameswaran",
+      "title": "Senior Manager, Product Development",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Nazryhisham Kamarolzaman",
+      "title": "Senior Manager, Product and Technology Design",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Kristine Coronel",
+      "title": "Senior Portfolio Development Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Rosi Qolbi",
+      "title": "Manager, Project Management",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Surajit Ghosh",
+      "title": "Director, ESG",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Indra Satyabrata",
+      "title": "Manager, Innovation and Product Development",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Sergio Martinez Serrano",
+      "title": "Regional Operations Director, EMEA/AMERS",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Pitak Thongyou",
+      "title": "Regional Operations Director, Asia",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Mable Zhu",
+      "title": "Global Director, Manufacturing Excellence",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Yongchayut Kobkidsakun",
+      "title": "General Manager - Thailand",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Pupung Purnaman",
+      "title": "General Manager - Surabaya",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Eszter Matics-Németh",
+      "title": "General Manager - Hungary",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Nie Min",
+      "title": "General Manager - CTFF",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Sujith Talasila",
+      "title": "General Manager - GSO",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Raul Martinez",
+      "title": "Operations Manager - Paraguay",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Venkatesh K",
+      "title": "General Manager - Dubai",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Jennifer Lu",
+      "title": "Global Director, Supply Chain",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Moehammad Faizal",
+      "title": "General Manager, Purathem",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Subramanian Rajagopalan",
+      "title": "Chief Executive Officer - ITC Filtrona",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Ihsan Erses",
+      "title": "Senior Manager, Global PM and CI",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Wong Mei Cheng",
+      "title": "Manager, Global Supply Chain Manager",
+      "company": "Filtrona",
+      "region": "",
+      "greet": "Mei Cheng"
+    },
+    {
+      "name": "Christina Joanne Norbert",
+      "title": "Manager, Global Supply Chain Excellence",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Georgia Jet Kaounis",
+      "title": "Senior Manager, Global Quality",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Sugimin Pawiro Semito",
+      "title": "Senior Operation Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Karn Kochhar",
+      "title": "Transformational Senior Manager",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Jens Knöll",
+      "title": "",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Felix Carls",
+      "title": "",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Doreen Chua",
+      "title": "Executive Assistant",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Yi Yi Thia",
+      "title": "Specialist, Marketing",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
+      "name": "Dalvinder Jeet Kaur",
+      "title": "Manager, Communications",
+      "company": "Filtrona",
+      "region": ""
+    },
+    {
       "name": "Zsofia Balatoni",
-      "title": "Chief Strategy Officer & Co-Founder",
+      "title": "Chief Strategy Officer & Co-Founder · Moderator",
       "company": "Rothman & Roman",
       "region": ""
     },
     {
       "name": "Taimur Baig",
-      "title": "Chief Economist",
+      "title": "Managing Director & Chief Economist",
       "company": "DBS",
       "region": ""
     },
     {
       "name": "Philip Hertz",
-      "title": "Guest speaker",
+      "title": "Managing Director",
+      "company": "Hertz Flavors GmbH & Co. KG",
+      "region": ""
+    },
+    {
+      "name": "Ferdinand Baturusa",
+      "title": "External speaker",
       "company": "",
       "region": ""
     },
     {
-      "name": "Ivan",
-      "title": "Guest speaker",
-      "company": "PMI",
-      "region": ""
-    },
-    {
-      "name": "Pupung",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Jens",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Andrej",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Sandy",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Pitak",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Kerim",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Sergio",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Karn",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Roxana",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Mable",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Jennifer",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Lai See",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Maaran",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Yvonne",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Doreen",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Hanna",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Irene",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Sveta",
-      "title": "Presenter",
-      "company": "Filtrona",
-      "region": ""
-    },
-    {
-      "name": "Willy",
-      "title": "Presenter",
+      "name": "Roy John",
+      "title": "",
       "company": "Filtrona",
       "region": ""
     }

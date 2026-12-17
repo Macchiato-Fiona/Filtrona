@@ -1,6 +1,9 @@
 /* FLC 2027 offline cache.
    Bump VERSION whenever you change content, images or code so phones pick up the update. */
-const VERSION = 'flc-sby-2027-v1';
+/* Each year's app has its own cache prefix (next year: 'flc2028-'), so one year never clears another's offline copy. */
+const PREFIX = 'flc2027-';
+const VERSION = PREFIX + 'v5';
+const LEGACY = /^flc-(2027|sby-2027)-v\d+$/;   /* caches from the earlier prototype folders */
 const ASSETS = [
   './',
   './.nojekyll',
@@ -13,17 +16,35 @@ const ASSETS = [
   './assets/fonts/barlow-latin-600-normal.woff2',
   './assets/fonts/barlow-latin-700-normal.woff2',
   './assets/icons/apple-touch-icon.png',
+  './assets/icons/favicon-32.png',
+  './assets/icons/favicon-48.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
-  './assets/img/lc-banner.jpg',
-  './assets/img/logo.svg',
-  './assets/img/robert-pye.webp',
-  './assets/img/scene-bridge.svg',
-  './assets/img/scene-city.svg',
-  './assets/img/scene-dusk.svg',
-  './assets/img/scene-heritage.svg',
+  './assets/img/logo-100-mark.webp',
+  './assets/img/logo-100-short.webp',
+  './assets/img/logo-100.webp',
+  './assets/img/ph-bromo.jpg',
+  './assets/img/ph-capsule-hub.jpg',
+  './assets/img/ph-djaman.jpg',
+  './assets/img/ph-filtrona-building.jpg',
+  './assets/img/ph-heroes.jpg',
+  './assets/img/ph-hotels.jpg',
+  './assets/img/ph-magnolia.jpg',
+  './assets/img/ph-monkasel.jpg',
+  './assets/img/ph-puratherm.jpg',
+  './assets/img/ph-regentstraat.jpg',
+  './assets/img/ph-sampoerna.jpg',
+  './assets/img/ph-soiree.jpg',
+  './assets/img/ph-suramadu.jpg',
+  './assets/img/ph-tunjungan.jpg',
+  './assets/img/ph-westin-gym.jpg',
+  './assets/img/ph-westin-pool.jpg',
+  './assets/img/ph-westin-spa.jpg',
+  './assets/img/robert-pye.jpg',
+  './assets/img/sp-philip.jpg',
   './assets/img/sp-taimur.jpg',
   './assets/img/sp-zsofia.jpg',
+  './assets/img/wash.jpg',
   './assets/img/wm-skyline.svg',
   './assets/img/wm-tower.svg',
   './config/users.js',
@@ -40,7 +61,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && (k.startsWith(PREFIX) || LEGACY.test(k))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Network first for code and content (so edits show up), cache first for images and fonts.
 self.addEventListener('fetch', e => {

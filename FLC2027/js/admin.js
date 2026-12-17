@@ -1,11 +1,11 @@
 /* =====================================================================
-   FLC 2027 — Admin page
+   Filtrona Leadership Conference 2027 — Admin page
    For the "admin" account in config/users.js. No server: changes are
    written to data/live.json and data/attendees.json in the GitHub repo
    through the GitHub API, using a personal access token that is saved
    only on the admin's own phone. Every open phone checks those files
-   about once a minute and shows new notices as a banner (and a system
-   alert if the person allowed alerts).
+   about once a minute and shows new notices as a banner at the top of
+   the screen.
    Without a token, changes apply to this phone only (useful for rehearsal).
    ===================================================================== */
 window.FLC_ADMIN = function (A) {
@@ -16,18 +16,22 @@ window.FLC_ADMIN = function (A) {
   /* ---------- GitHub connection ---------- */
   function detect() {
     /* https://<owner>.github.io/<repo>/<folder…>/index.html → owner, repo, folder */
-    var h = location.hostname, owner = '', repo = '', folder = '';
+    /* Custom domain (https://<domain>/<folder…>/): repo comes from config/users.js, folder from the address. */
+    var h = location.hostname, owner = '', repo = '', folder = '', known = false;
+    var segs = location.pathname.split('/').filter(Boolean);
+    if (segs.length && /\.html?$/i.test(segs[segs.length - 1])) segs.pop();
     if (/\.github\.io$/i.test(h)) {
-      owner = h.split('.')[0];
-      var segs = location.pathname.split('/').filter(Boolean);
-      if (segs.length && /\.html?$/i.test(segs[segs.length - 1])) segs.pop();
+      owner = h.split('.')[0]; known = true;
       if (segs.length) { repo = segs.shift(); folder = segs.join('/'); } else repo = h;
+    } else if (location.protocol === 'https:' && !window.FLC_PREVIEW_HOST) {
+      folder = segs.join('/'); known = true;
     }
-    return { owner: owner, repo: repo, folder: folder };
+    return { owner: owner, repo: repo, folder: folder, known: known };
   }
   function gh() {
     var c = store.get('flc.admin.gh', {}), d = detect(), s = (A.SET.github || {});
-    var folder = c.folder != null && c.folder !== '' ? c.folder : (s.folder || d.folder || '');
+    /* The page's own address decides the folder, so an older saved folder can never send changes to the wrong copy. */
+    var folder = d.known ? d.folder : (c.folder || s.folder || '');
     return { owner: c.owner || s.owner || d.owner, repo: c.repo || s.repo || d.repo, branch: c.branch || s.branch || 'main', folder: folder.replace(/^\/+|\/+$/g, ''), token: c.token || '' };
   }
   function connected() { var g = gh(); return !!(g.token && g.owner && g.repo); }
@@ -293,7 +297,7 @@ window.FLC_ADMIN = function (A) {
       '<div class="grid-2"><label class="field" for="adm-owner"><span class="field__label">GitHub user</span><input id="adm-owner" value="' + esc(g.owner) + '" autocapitalize="off" spellcheck="false" placeholder="your-username"></label>' +
       '<label class="field" for="adm-repo"><span class="field__label">Repository</span><input id="adm-repo" value="' + esc(g.repo) + '" autocapitalize="off" spellcheck="false" placeholder="flc-2027"></label></div>' +
       '<div class="grid-2"><label class="field" for="adm-branch"><span class="field__label">Branch</span><input id="adm-branch" value="' + esc(g.branch) + '" autocapitalize="off" spellcheck="false"></label>' +
-      '<label class="field" for="adm-folder"><span class="field__label">App folder</span><input id="adm-folder" value="' + esc(g.folder) + '" autocapitalize="off" spellcheck="false" placeholder="(repository root)"></label></div>' +
+      '<label class="field" for="adm-folder"><span class="field__label">App folder</span><input id="adm-folder" value="' + esc(g.folder) + '" autocapitalize="off" spellcheck="false" placeholder="(repository root)"' + (detect().known ? ' readonly title="Set by this page’s address"' : '') + '></label></div>' +
       '<label class="field" for="adm-token"><span class="field__label">Access token</span><input id="adm-token" type="password" value="' + esc(g.token) + '" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>' +
       '<button type="submit" class="btn btn--primary btn--block" data-adm-busy>Save and test</button>' +
       (g.token ? '<button type="button" class="btn btn--line btn--block" data-adm-forget>Remove token from this phone</button>' : '') + '</form>' +
@@ -305,7 +309,7 @@ window.FLC_ADMIN = function (A) {
       '<li>Generate, copy the token, paste it above and tap <b>Save and test</b>.</li></ol></section>' +
       '<section class="panel"><div class="panel__head"><p class="panel__title">How updates reach phones</p>' + icon('bell') + '</div>' +
       '<ul class="steps"><li>Publishing saves the change in GitHub. The site updates in about a minute.</li><li>Open phones check every ' + (A.SET.pollSeconds || 60) + ' seconds and show new notices at the top of the screen.</li>' +
-      '<li>People who tapped “Alert me” also get a phone alert while the app is open or in the background. Nothing can reach a phone where the app is closed, so keep important messages on your usual chat group too.</li></ul></section>' +
+      '<li>Notices only show to people who have the app open, so keep important messages on your usual chat group too.</li></ul></section>' +
       '<section class="panel"><div class="panel__head"><p class="panel__title">Backup and manual upload</p>' + icon('copy') + '</div>' +
       '<p class="panel__note">If the token isn’t available, copy or download a file and upload it to the <span class="code">data</span> folder in GitHub, replacing the old one.</p>' +
       '<div class="grid-2"><button type="button" class="btn btn--line btn--sm" data-adm-copy="live">Copy live.json</button><button type="button" class="btn btn--line btn--sm" data-adm-dl="live">Download live.json</button>' +

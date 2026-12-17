@@ -1,5 +1,5 @@
 /* =====================================================================
-   FLC 2027 — app logic (static site, no libraries)
+   Filtrona Leadership Conference 2027 — app logic (static site, no libraries)
    Reads window.FLC_DATA (data/content.js), window.FLC_USERS and
    window.FLC_SETTINGS (config/users.js). Live notices, agenda edits and
    the attendee list come from data/live.json and data/attendees.json,
@@ -29,10 +29,14 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  /* Each year's app sits on the same web address as the others, so its saved data carries the event id.
+     Shared on purpose: the attendee's name, the admin's GitHub connection and the laptop preview settings. */
+  var SHARED_KEYS = /^flc\.(user|admin\.gh|preview)/;
+  function nk(k) { return SHARED_KEYS.test(k) ? k : k.replace(/^flc\./, 'flc.' + (EV.id || 'event') + '.'); }
   var store = {
-    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+    get: function (k, d) { try { var v = localStorage.getItem(nk(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(nk(k), JSON.stringify(v)); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(nk(k)); } catch (e) {} }
   };
 
   /* ---------- icons (24px, stroked) ---------- */
@@ -165,12 +169,12 @@
   var state = { user: null, tmode: store.get('flc.tmode', 'event'), filter: 'all', day: null, route: 'home', people: { q: '', f: 'all' } };
   function isAdmin() { return !!(state.user && state.user.role === 'admin'); }
   function userKey() { return state.user ? (state.user.guest ? 'guest' : state.user.name.toLowerCase()) : 'none'; }
-  function saved() { return store.get('flc.sby27.saved.' + userKey(), []); }
+  function saved() { return store.get('flc.saved.' + userKey(), []); }
   function isSaved(id) { return saved().indexOf(id) > -1; }
   function toggleSaved(id) {
     var s = saved(), i = s.indexOf(id);
     if (i > -1) s.splice(i, 1); else s.push(id);
-    store.set('flc.sby27.saved.' + userKey(), s);
+    store.set('flc.saved.' + userKey(), s);
     toast(i > -1 ? 'Removed from My agenda' : 'Added to My agenda');
   }
 
@@ -229,7 +233,7 @@
     var u = state.user;
     return '<button type="button" class="avatar' + (u.guest ? ' avatar--guest' : '') + (isAdmin() ? ' avatar--admin' : '') + '" data-account aria-label="Account: ' + esc(u.guest ? 'Guest' : u.name) + '">' + esc(u.guest ? 'G' : u.initials || initials(u.name)) + '</button>';
   }
-  function foot() { return '<footer class="foot"><img src="assets/img/logo.svg" alt="" width="30" height="25"><p>' + esc(EV.name) + ' · ' + esc(EV.dates) + '<br>' + esc(D.hotel.name) + '</p></footer>'; }
+  function foot() { return '<footer class="foot"><img src="' + EV.mark + '" alt="" width="64" height="28"><p><b>' + esc(EV.name) + ' 2027</b><br>' + esc(EV.city) + ' · ' + esc(EV.dates) + '</p></footer>'; }
   function rowLink(href, ic, title, sub, iconCls) {
     return '<a class="row" href="' + href + '"><span class="row__icon' + (iconCls ? ' ' + iconCls : '') + '">' + icon(ic, 'icon--sm') + '</span><span class="row__main"><span class="row__title">' + title + '</span>' + (sub ? '<span class="row__sub">' + sub + '</span>' : '') + '</span><span class="row__end">' + icon('chev', 'icon--sm') + '</span></a>';
   }
@@ -270,67 +274,10 @@
       '<button type="button" class="notice__all" data-notices>' + icon('bell', 'icon--xs') + '<span>View all announcements' + (all.length > 1 ? ' (' + all.length + ')' : '') + ' with the bell icon</span>' + icon('chev', 'icon--xs') + '</button>') + '</div>';
     bar.classList.remove('is-empty');
   }
-  /* Phone alerts.
-     Without OneSignal: the app shows a phone alert itself, but only while it
-     is open or in the background, with its own on/off switch (the browser
-     can't withdraw a permission once given).
-     With OneSignal (appId set in config/users.js): alerts reach the lock
-     screen even when the app is closed; the same switch subscribes and
-     unsubscribes this phone, and the app stops making its own alerts so
-     nobody gets the same message twice. */
-  var OS = null, osReady = false;
-  var osCfg = (SET.onesignal || {});
-  function osOn() { return !!(osCfg.appId && OS && osReady); }
-  function appDir() { var d = location.pathname.replace(/[^/]*$/, ''); return d.replace(/^\//, ''); }
-  function startOneSignal() {
-    if (!osCfg.appId || window.FLC_PREVIEW_HOST || location.protocol !== 'https:') return;
-    try { if (window.parent !== window) return; } catch (e) { return; }
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    window.OneSignalDeferred.push(function (OneSignal) {
-      return OneSignal.init({
-        appId: osCfg.appId,
-        serviceWorkerPath: appDir() + 'push/onesignal/OneSignalSDKWorker.js',
-        serviceWorkerParam: { scope: '/' + appDir() + 'push/onesignal/' },
-        promptOptions: { slidedown: { prompts: [{ type: 'push', autoPrompt: false }] } },
-        notifyButton: { enable: false }
-      }).then(function () {
-        OS = OneSignal; osReady = true;
-        try { OneSignal.User.PushSubscription.addEventListener('change', function () { refreshAlertRows(); }); } catch (e) {}
-        refreshAlertRows();
-      });
-    });
-    var sc = document.createElement('script');
-    sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true;
-    sc.onerror = function () { osReady = false; };
-    document.head.appendChild(sc);
-  }
-  function refreshAlertRows() {
-    $$('[data-alerts], [data-alerts-row]').forEach(function (b) { var tmp = document.createElement('div'); tmp.innerHTML = alertRow(); b.replaceWith(tmp.firstChild); });
-  }
-  function alertState() {
-    if (osOn()) {
-      var sup = true; try { sup = OS.Notifications.isPushSupported(); } catch (e) {}
-      if (!sup) return 'unsupported';
-      if ('Notification' in window && Notification.permission === 'denied') return 'blocked';
-      if (!OS.Notifications.permission) return 'ask';
-      return OS.User.PushSubscription.optedIn ? 'on' : 'off';
-    }
-    if (!('Notification' in window)) return 'unsupported';
-    if (Notification.permission === 'denied') return 'blocked';
-    if (Notification.permission !== 'granted') return 'ask';
-    return store.get('flc.alerts', true) ? 'on' : 'off';
-  }
-  function alertRow() {
-    var a = alertState(), on = a === 'on';
-    var sub = { on: osOn() ? 'On · alerts reach your lock screen, even with the app closed' : 'On · you’ll get a phone alert for each new notice', off: 'Off · notices still show inside the app', ask: 'Get a phone alert when organisers post a notice', blocked: 'Blocked in this browser’s settings', unsupported: 'iPhone: add the app to your Home Screen first' }[a];
-    if (a === 'unsupported') return '<div class="row" data-alerts-row><span class="row__icon">' + icon('bell', 'icon--sm') + '</span><span class="row__main"><span class="row__title">Phone alerts</span><span class="row__sub">' + sub + '</span></span><span></span></div>';
-    return '<button type="button" class="row" data-alerts role="switch" aria-checked="' + on + '"><span class="row__icon">' + icon('bell', 'icon--sm') + '</span><span class="row__main"><span class="row__title">Phone alerts</span><span class="row__sub">' + sub + '</span></span><span class="switch' + (on ? ' is-on' : '') + '" aria-hidden="true"><i></i></span></button>';
-  }
   function noticesSheet() {
     var list = activeNotices();
     openSheet('<p class="eyebrow">From the organisers</p><h2 class="sd__title" id="sheet-title">Notices</h2>' +
-      (list.length ? '<div style="display:grid;gap:8px">' + list.map(function (x) { return noticeHtml(x, false); }).join('') + '</div>' : '<p class="muted">No notices right now. Updates from the organisers appear here and at the top of every screen.</p>') +
-      '<div class="rows">' + alertRow() + '</div><p class="field__hint">' + (osCfg.appId ? 'Alerts reach your lock screen even when the app is closed. On iPhone, add the app to your Home Screen first. You can switch them off here at any time.' : 'Alerts arrive while the app is open or in the background. You can switch them off here at any time.') + '</p>');
+      (list.length ? '<div style="display:grid;gap:8px">' + list.map(function (x) { return noticeHtml(x, false); }).join('') + '</div>' : '<p class="muted">No notices right now. Updates from the organisers appear here and at the top of every screen.</p>'));
   }
   function announceNew(silent) {
     var seen = store.get('flc.seenNotices', []), fresh = activeNotices().filter(function (x) { return seen.indexOf(x.id) < 0; });
@@ -338,13 +285,6 @@
     store.set('flc.seenNotices', seen.concat(fresh.map(function (x) { return x.id; })));
     if (silent) return;
     toast('New notice: ' + fresh[0].text, 3500);
-    try {
-      if (!osCfg.appId && alertState() === 'on') {
-        var title = 'FLC 2027' + (fresh[0].level === 'urgent' ? ' · Urgent' : '');
-        if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, { body: fresh[0].text, icon: 'assets/icons/icon-192.png', tag: fresh[0].id }); });
-        else new Notification(title, { body: fresh[0].text });
-      }
-    } catch (e) {}
   }
   function setLive(d, opts) {
     opts = opts || {};
@@ -386,7 +326,7 @@
   ];
   var TAB_OF = { home: 'home', welcome: 'home', admin: 'home', agenda: 'agenda', speakers: 'people', attendees: 'people', speaker: 'people', explore: 'explore', place: 'explore', city: 'explore', china: 'explore', shanghai: 'explore', info: 'info', hotel: 'info', venue: 'info', dress: 'info' };
   var PARENT = { welcome: 'home', admin: 'home', speaker: 'speakers', place: 'explore', city: 'explore', china: 'explore', shanghai: 'explore', hotel: 'info', venue: 'info', dress: 'info' };
-  var TITLES = { welcome: 'Welcome message', admin: 'Admin', speaker: 'Speaker', place: 'Explore', city: 'About ' + EV.cityShort, china: 'About ' + EV.cityShort, shanghai: 'About ' + EV.cityShort, hotel: 'Your hotel', venue: 'Venue', dress: 'Dress code' };
+  var TITLES = { welcome: 'Welcome message', admin: 'Admin', speaker: 'Speaker', place: 'Explore', city: 'Indonesia & ' + EV.cityShort, china: 'Indonesia & ' + EV.cityShort, shanghai: 'Indonesia & ' + EV.cityShort, hotel: 'Your hotels', venue: 'Venue', dress: 'Dress code' };
 
   function greetingWord() { var h = +fmtE.format(now()).slice(0, 2); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
@@ -439,7 +379,7 @@
     else { eyebrow = esc(EV.dates) + ' · ' + esc(EV.cityShort); sub = 'Leadership Conference · ' + esc(EV.theme); }
     var opening = ALL.filter(function (x) { return isCeo(x.s.who[0] || ''); })[0];
     var hasLetter = w.paragraphs && w.paragraphs.length;
-    return '<section class="hero hero--layered" aria-hidden="true"><div class="hero__media" style="background-image:url(assets/img/scene-bridge.svg)"></div></section>' +
+    return '<section class="hero hero--layered" aria-hidden="true"><div class="hero__media" style="background-image:url(assets/img/ph-suramadu.jpg)"></div></section>' +
       '<section class="welcome" aria-label="Welcome"><p class="hero__eyebrow">' + eyebrow + '</p><h1 class="hero__title">' + title + '</h1><p class="hero__sub">' + sub + '</p>' +
       '<a class="hero__ceo" href="#/welcome"><span class="hero__ceo-img"><img src="' + w.photo + '" alt=""></span><span><b>' + (hasLetter ? 'A welcome from ' + esc(w.from) : 'CEO opening · ' + esc(w.from)) + '</b><span>' + (hasLetter && w.pullquote ? '“' + esc(w.pullquote) + '”' : opening ? 'Opens the conference · ' + esc(shortDay(opening.day)) + ' · ' + timeOf(opening.start) : esc(w.role)) + '</span></span>' + icon('chev', 'icon--sm') + '</a></section>';
   }
@@ -451,7 +391,7 @@
       '<span class="tnum">' + todays.length + ' sessions' + (nxt ? ' · next ' + timeOf(nxt.start) + ' ' + esc(nxt.s.title) : '') + '</span></span>' + icon('chev', 'icon--sm') + '</a>' +
       '<nav class="shortcuts" aria-label="Shortcuts">' +
       '<a class="shortcut" href="#/attendees"><span class="shortcut__icon">' + icon('people') + '<i class="shortcut__badge tnum">' + attendees.people.length + '</i></span>Attendees</a>' +
-      '<a class="shortcut" href="#/hotel"><span class="shortcut__icon shortcut__icon--blue">' + icon('hotel') + '</span>Hotel</a>' +
+      '<a class="shortcut" href="#/hotel"><span class="shortcut__icon shortcut__icon--blue">' + icon('hotel') + '</span>Hotels</a>' +
       '<a class="shortcut" href="#/dress"><span class="shortcut__icon">' + icon('shirt') + '</span>Dress code</a>' +
       '<a class="shortcut" href="#/info"><span class="shortcut__icon shortcut__icon--red">' + icon('phone') + '</span>Emergency</a></nav>';
   }
@@ -461,8 +401,9 @@
       '<div class="stack">' + quickLinks() +
       (isAdmin() ? '<div class="rows rows--inset">' + rowLink('#/admin', 'settings', 'Admin', 'Send a notice, edit the agenda, update attendees') + '</div>' : '') +
       '<section class="section"><div class="section__head"><h2 class="section__title">Conference guide</h2></div><div class="rows rows--inset">' +
-      rowLink('#/city', 'globe', 'About ' + esc(EV.cityShort), 'City of Heroes · weather and essentials') +
-      rowLink('#/explore', 'compass', 'Evening venues', D.places.map(function (p) { return esc(p.name); }).join(' · ')) +
+      rowLink('#/city', 'globe', 'Indonesia & ' + esc(EV.cityShort), 'City of Heroes · weather · the market') +
+      rowLink('#/explore', 'compass', 'Explore ' + esc(EV.cityShort), 'Landmarks, Mount Bromo and evening venues') +
+      rowLink('#/hotel', 'hotel', 'Your hotels', D.hotels.map(function (h) { return esc(h.short || h.name); }).join(' · ')) +
       rowLink('#/speakers', 'people', 'Speakers', 'Guest speakers and presenters') +
       '</div></section></div>' + foot() + '</div>';
   }
@@ -471,14 +412,14 @@
   function viewWelcome() {
     var w = D.welcome;
     if (!w.paragraphs || !w.paragraphs.length) {
-      return '<article class="letter"><div class="letter__top"><div class="letter__top-text"><p class="eyebrow">Welcome</p><h1 class="letter__title">A message from our CEO</h1></div><img src="' + w.photo + '" alt="' + esc(w.from) + ', CEO"></div>' +
+      return '<article class="letter"><div class="letter__top"><div class="letter__top-text"><p class="eyebrow">Welcome from ' + esc(w.from.split(' ')[0]) + '</p><h1 class="letter__title">A message from our CEO</h1></div><img src="' + w.photo + '" alt="' + esc(w.from) + ', CEO"></div>' +
         '<div class="soon">' + icon('megaphone', 'icon--sm') + '<div><b>' + esc(w.from) + '’s welcome message is coming soon</b><p>It will appear here before the conference.</p></div></div>' +
         '<section class="section" style="gap:4px"><p class="eyebrow">' + esc(w.from.split(' ')[0]) + ' on stage</p><div class="rows">' + sessionsBy('Robert').map(sessionRow).join('') + '</div></section></article>' + foot();
     }
-    return '<article class="letter"><div class="letter__top"><div class="letter__top-text"><p class="eyebrow">Welcome</p><h1 class="letter__title">A message from our CEO</h1></div><img src="' + w.photo + '" alt="Robert Pye, CEO"></div>' +
+    return '<article class="letter"><div class="letter__top"><div class="letter__top-text"><p class="eyebrow">Welcome message from ' + esc(w.from.split(' ')[0]) + '</p><h1 class="letter__title">' + esc(w.title || 'A message from our CEO') + '</h1></div><img src="' + w.photo + '" alt="Robert Pye, CEO"></div>' +
       '<p class="letter__salute">' + esc(w.salutation) + '</p><div class="prose">' +
       w.paragraphs.map(function (p, i) { return (i === 2 ? '<p class="letter__pull">' + esc(w.pullquote) + '</p>' : '') + '<p>' + esc(p) + '</p>'; }).join('') +
-      '</div><div class="letter__sign"><span>' + esc(w.signoff) + '</span><b>' + esc(w.from) + '</b><span>' + esc(w.role) + '</span></div>' +
+      '</div><div class="letter__sign"><span>' + esc(w.signoff) + '</span><b>' + esc(w.signature || w.from) + '</b><span>' + esc(w.role) + '</span></div>' +
       '<section class="section" style="gap:4px"><p class="eyebrow">Robert on stage</p><div class="rows">' + sessionsBy('Robert').map(sessionRow).join('') + '</div></section></article>' + foot();
   }
 
@@ -495,7 +436,7 @@
       }).join('') + '</div>' +
       '<div class="ag-tools"><div class="seg" role="group" aria-label="Time zone"><button type="button" data-tmode="event" aria-pressed="' + (state.tmode === 'event') + '">' + esc(EV.tzShort) + '</button><button type="button" data-tmode="local" aria-pressed="' + (state.tmode === 'local') + '">My time</button></div>' +
       '<div class="seg" role="group" aria-label="Filter"><button type="button" data-filter="all" aria-pressed="' + (state.filter === 'all') + '">All</button><button type="button" data-filter="saved" aria-pressed="' + (state.filter === 'saved') + '">My agenda</button></div></div></div>';
-    var title = '<div class="ag-day"><p class="eyebrow">' + day.label + ' · ' + esc(day.title) + '</p><h2>' + longDate(day) + '</h2>' +
+    var title = '<div class="ag-day"><p class="eyebrow">' + day.label + ' · ' + esc(day.title) + '</p><h2>' + longDate(day) + '</h2><div class="ag-day__band"></div>' +
       (day.dress && day.dress.length ? '<div class="ag-day__dress">' + icon('shirt', 'icon--sm') + '<span>' + day.dress.map(function (d) { return '<b>' + esc(d.when) + ':</b> ' + esc(d.what); }).join('<br>') + '</span></div>' : '') + '</div>';
     var tz = '<p class="tz-note">' + (state.tmode === 'local' ? 'Times in ' + esc(localTz) + (localSameAsEvent ? ' (same as ' + esc(EV.cityShort) + ')' : '') : 'Times in ' + esc(EV.tzLabel)) + '</p>';
     var body;
@@ -525,8 +466,8 @@
   function dressFor(x) {
     var s = x.s, d = x.day.dress || [], i;
     if (s.dressNote) return s.dressNote;
-    var want = s.type === 'social' ? /dinner|gala|evening/i : s.type === 'offsite' ? /site/i : /conference|day/i;
-    for (i = 0; i < d.length; i++) if (want.test(d[i].when)) return d[i].what;
+    var want = s.type === 'social' ? [/dinner|gala|evening/i] : s.type === 'offsite' ? [/site|visit/i, /conference/i] : [/conference|day/i];
+    for (var w = 0; w < want.length; w++) for (i = 0; i < d.length; i++) if (want[w].test(d[i].when)) return d[i].what;
     return 'To be confirmed';
   }
   function sessionSheet(id) {
@@ -540,7 +481,7 @@
       '<div class="sd__grid">' +
       '<div class="sd__row">' + icon('pin', 'icon--sm') + '<div><b>Where</b><p>' + (vlink ? '<a href="' + vlink + '">' + esc(v.name) + '</a>' : esc(v.name)) + (v.floor ? ' · ' + esc(v.floor) : '') + '</p>' + (v.note ? '<p style="font-size:14px;color:var(--muted)">' + esc(v.note) + '</p>' : '') + '</div></div>' +
       (s.who.length ? '<div class="sd__row">' + icon('people', 'icon--sm') + '<div><b>' + (s.who.length > 1 ? 'With' : 'Presented by') + '</b><div class="who-list">' + whoChips(s.who) + '</div></div></div>' : '') +
-      (s.notes ? '<div class="sd__row">' + icon(s.type === 'offsite' ? 'bus' : 'calendar', 'icon--sm') + '<div><b>' + (s.type === 'offsite' ? 'Stations' : 'Programme') + '</b><div class="notes">' + s.notes.map(function (n) { return '<div><span>' + esc(n.time) + '</span><p>' + esc(n.text) + '</p></div>'; }).join('') + '</div></div></div>' : '') +
+      (s.notes ? '<div class="sd__row">' + icon(s.type === 'offsite' ? 'bus' : 'calendar', 'icon--sm') + '<div><b>' + (s.type === 'offsite' ? 'Visit highlights' : 'Programme') + '</b><div class="notes">' + s.notes.map(function (n) { return '<div><span>' + esc(n.time) + '</span><p>' + esc(n.text) + '</p></div>'; }).join('') + '</div></div></div>' : '') +
       '<div class="sd__row">' + icon('shirt', 'icon--sm') + '<div><b>Dress code</b><p>' + esc(dressFor(x)) + '</p></div></div></div>' +
       '<div class="sd__actions">' + (+s.dur && !s.cancelled ? '<button type="button" class="btn btn--' + (on ? 'soft' : 'primary') + ' btn--sm" data-save-sheet="' + id + '">' + starIcon(on) + (on ? 'In My agenda' : 'Add to My agenda') + '</button>' : '') +
       (v.maps ? mapsLinks(v.maps) : '') + (isAdmin() ? '<button type="button" class="btn btn--line btn--sm" data-adm-edit="' + esc(id) + '">' + icon('edit', 'icon--sm') + 'Edit session</button>' : '') + '</div>');
@@ -561,7 +502,6 @@
       '<div class="rows">' +
       (isAdmin() ? rowLink('#/admin', 'settings', 'Admin', 'Notices, agenda edits, attendees') : '') +
       '<button type="button" class="row" data-filter-go><span class="row__icon">' + starIcon(false) + '</span><span class="row__main"><span class="row__title">My agenda</span><span class="row__sub">' + sv + ' saved session' + (sv === 1 ? '' : 's') + ' on this phone</span></span><span class="row__end">' + icon('chev', 'icon--sm') + '</span></button>' +
-      alertRow() +
       '<button type="button" class="row" data-replay><span class="row__icon">' + icon('play', 'icon--sm') + '</span><span class="row__main"><span class="row__title">Replay the welcome story</span></span><span class="row__end">' + icon('chev', 'icon--sm') + '</span></button>' +
       '<button type="button" class="row" data-signout><span class="row__icon row__icon--red">' + icon('logout', 'icon--sm') + '</span><span class="row__main"><span class="row__title">' + (u.guest ? 'Sign in with a name' : 'Sign out') + '</span></span></button></div>');
   }
@@ -634,16 +574,19 @@
   function factsGrid(items, two) {
     return '<div class="facts' + (two ? ' facts--2' : '') + '">' + items.map(function (f) { return '<div class="fact"><b>' + esc(f.value) + (f.unit ? ' <small>' + esc(f.unit) + '</small>' : '') + '</b><span>' + esc(f.label) + '</span></div>'; }).join('') + '</div>';
   }
+  function placeCard(p) { return '<a class="place" href="#/place/' + p.id + '"><span class="place__img" style="background-image:url(' + p.image + ')"></span><span><span class="place__name" style="display:block">' + esc(p.name) + '</span><span class="place__tag">' + esc(p.tag) + '</span></span></a>'; }
+  function placesIn(g) { return D.places.filter(function (p) { return p.group === g; }); }
   function viewExplore() {
-    var C = D.city;
-    return '<div class="page-head wm-tower"><p class="eyebrow">Destination</p><h1 class="page-title">Explore ' + esc(EV.cityShort) + '</h1><p class="lede">' + esc(C.intro) + '</p></div>' +
-      '<div class="photo-head" style="background-image:url(assets/img/scene-bridge.svg)"></div>' +
+    var C = D.city, bromo = placesIn('beyond')[0], visit = placesIn('visit')[0];
+    return '<div class="page-head wm-tower"><p class="eyebrow">Explore</p><h1 class="page-title">' + esc(C.title) + '</h1><p class="lede">' + esc(C.explore) + '</p></div>' +
+      '<div class="photo-head" style="background-image:url(assets/img/ph-suramadu.jpg)"></div>' +
       '<div class="stack">' +
-      '<div class="intro-row"><a class="intro-tile" href="#/city"><span class="intro-tile__img" style="background-image:url(assets/img/scene-dusk.svg)"></span><span><b>About ' + esc(EV.cityShort) + '</b><span>' + esc(C.nickname) + ' · weather</span></span></a>' +
-      '<a class="intro-tile" href="#/hotel"><span class="intro-tile__img" style="background-image:url(' + D.hotel.cover + ')"></span><span><b>Your hotel</b><span>' + esc(D.hotel.name) + '</span></span></a></div>' +
-      '<section class="section"><div class="section__head"><h2 class="section__title">Evening venues</h2></div><div class="hscroll">' +
-      D.places.map(function (p) { return '<a class="place" href="#/place/' + p.id + '"><span class="place__img" style="background-image:url(' + p.image + ')"></span><span><span class="place__name" style="display:block">' + esc(p.name) + '</span><span class="place__tag">' + esc(p.tag) + '</span></span></a>'; }).join('') +
-      '</div></section>' + funCard('assets/img/scene-city.svg', 'Fun fact', 'Shark and crocodile', C.funFact) + '</div>' + foot();
+      '<section class="section"><div class="section__head"><h2 class="section__title">Must-visit landmarks</h2><span class="eyebrow eyebrow--muted">' + placesIn('landmark').length + '</span></div><div class="hscroll">' + placesIn('landmark').map(placeCard).join('') + '</div></section>' +
+      (bromo ? '<section class="section"><div class="section__head"><h2 class="section__title">Beyond ' + esc(EV.cityShort) + '</h2></div><a class="feature" href="#/place/' + bromo.id + '"><span class="feature__img" style="background-image:url(' + bromo.image + ')"></span><span class="feature__body"><span class="eyebrow">' + esc(bromo.tag) + '</span><b>' + esc(bromo.name) + '</b><span>' + esc(bromo.facts.map(function (f) { return f.value; }).join(' · ')) + '</span></span></a></section>' : '') +
+      '<section class="section"><div class="section__head"><h2 class="section__title">On the programme</h2></div><div class="hscroll">' + placesIn('evening').concat(placesIn('visit')).map(placeCard).join('') + '</div></section>' +
+      '<div class="intro-row"><a class="intro-tile" href="#/city"><span class="intro-tile__img" style="background-image:url(' + C.image + ')"></span><span><b>Indonesia & ' + esc(EV.cityShort) + '</b><span>Facts, weather, the market</span></span></a>' +
+      '<a class="intro-tile" href="#/hotel"><span class="intro-tile__img" style="background-image:url(' + D.hotel.cover + ')"></span><span><b>Your hotels</b><span>Westin · Four Points</span></span></a></div>' +
+      funCard('assets/img/ph-suramadu.jpg', 'Fun fact', 'Shark and crocodile', C.funFact) + '</div>' + foot();
   }
   function weatherBlock() {
     var W = D.weather;
@@ -652,12 +595,23 @@
       '<p style="font-size:15px">' + esc(W.note) + '</p>' +
       '<div class="wear">' + W.wear.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div></div></section>';
   }
+  function marketBlock() {
+    var M = D.country.market;
+    return '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(M.title) + '</h2></div>' +
+      '<div class="pad prose"><p>' + esc(M.intro) + '</p></div>' +
+      '<div class="kpis">' + M.stats.map(function (k) { return '<div class="kpi"><b class="tnum">' + esc(k.value) + '</b><span>' + esc(k.label) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="pad"><p class="eyebrow" style="margin-bottom:8px">Production by type, 2024</p><div class="bars">' + M.segments.map(function (g) { return '<div class="bar"><span class="bar__k"><b>' + esc(g.code) + '</b> ' + esc(g.text) + '</span><span class="bar__track"><i style="width:' + g.share + '%"></i></span><span class="bar__v tnum">' + g.share + '%</span></div>'; }).join('') + '</div></div>' +
+      '<ul class="pad notes-list">' + M.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></section>';
+  }
   function viewCity() {
-    var C = D.city;
-    return '<div class="page-head"><p class="eyebrow">' + esc(C.nickname) + '</p><h1 class="page-title">' + esc(C.title) + '</h1></div><div class="photo-head" style="background-image:url(assets/img/scene-dusk.svg)"></div>' +
-      '<div class="stack"><div class="pad prose"><p>' + esc(C.intro) + '</p></div>' + factsGrid(C.facts, true) + weatherBlock() +
-      funCard('assets/img/scene-city.svg', 'Fun fact', 'Shark and crocodile', C.funFact) +
-      '<div class="rows rows--inset">' + rowLink('#/explore', 'compass', 'Evening venues', D.places.map(function (p) { return esc(p.name); }).join(' · ')) + rowLink('#/info', 'phone', 'Emergency numbers', D.emergency.map(function (e) { return e.number; }).join(' · '), 'row__icon--red') + '</div></div>' + foot();
+    var C = D.city, K = D.country;
+    return '<div class="page-head"><p class="eyebrow">' + esc(C.nickname) + '</p><h1 class="page-title">' + esc(C.title) + '</h1></div><div class="photo-head" style="background-image:url(' + C.image + ')"></div>' +
+      '<div class="stack"><div class="pad prose"><p>' + esc(C.intro) + '</p></div>' + weatherBlock() +
+      funCard('assets/img/ph-suramadu.jpg', 'Fun fact', 'Shark and crocodile', C.funFact) +
+      '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(K.title) + '</h2></div><div class="pad prose"><p>' + esc(K.intro) + '</p></div>' + factsGrid(K.facts, true) +
+      '<div class="pad prose"><p>' + esc(K.climate) + '</p></div></section>' +
+      marketBlock() +
+      '<div class="rows rows--inset">' + rowLink('#/explore', 'compass', 'Explore ' + esc(EV.cityShort), 'Landmarks, Mount Bromo and evening venues') + rowLink('#/info', 'phone', 'Emergency numbers', D.emergency.map(function (e) { return e.number; }).join(' · '), 'row__icon--red') + '</div></div>' + foot();
   }
   function viewPlace(id) {
     var p = PLACE[id]; if (!p) return viewExplore();
@@ -667,16 +621,24 @@
       '<div class="stack">' + factsGrid(p.facts) +
       (ss.length ? '<section class="section"><div class="section__head"><h2 class="section__title">On the agenda</h2></div><div class="rows rows--inset">' + ss.map(sessionRow).join('') + '</div></section>' : '') +
       '<div class="pad prose">' + p.text.split('\n\n').map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
-      (p.gallery ? '<div class="hscroll">' + p.gallery.map(function (g) { return '<button type="button" class="gallery-item" data-zoom="' + g + '" data-cap="' + esc(p.name) + '"><img src="' + g + '" alt="" loading="lazy"></button>'; }).join('') + '</div>' : '') +
-      (v && v.maps ? '<div class="pad sd__actions">' + mapsLinks(v.maps) + '</div>' : '') + '</div>' + foot();
+      (p.highlights ? '<section class="section"><div class="section__head"><h2 class="section__title">Visit highlights</h2></div><ul class="pad ticks">' + p.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul></section>' : '') +
+      (p.experiences ? '<section class="section"><div class="section__head"><h2 class="section__title">Popular experiences</h2></div><div class="pad steps-list">' + p.experiences.map(function (x, i) { return '<div class="step"><span class="tnum">' + (i + 1) + '</span><div><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div></div>'; }).join('') + '</div></section>' : '') +
+      gallery(p.gallery, p.name) +
+      ((v && v.maps) || p.maps ? '<div class="pad sd__actions">' + mapsLinks((v && v.maps) || p.maps) + '</div>' : '') + '</div>' + foot();
+  }
+
+  function gallery(list, name) {
+    if (!list || !list.length) return '';
+    return '<div class="hscroll">' + list.map(function (g) { var src = g[0] || g, cap = g[1] || name; return '<button type="button" class="gallery-item" data-zoom="' + src + '" data-cap="' + esc(cap) + '"><img src="' + src + '" alt="" loading="lazy">' + (g[1] ? '<span class="gallery-item__cap">' + esc(g[1]) + '</span>' : '') + '</button>'; }).join('') + '</div>';
   }
 
   /* ---------- Info ---------- */
   function hotelBlock() {
-    var H = D.hotel;
-    return '<div class="hotel"><a class="hotel__top" href="#/hotel"><img src="' + H.cover + '" alt="" loading="lazy"><span style="min-width:0"><span class="eyebrow">Your hotel</span><span class="hotel__name" style="display:block">' + esc(H.name) + '</span><span class="hotel__addr" style="display:block">' + esc(H.address) + '</span></span></a>' +
-      '<div class="actions"><a class="act" href="tel:' + H.phoneHref + '">' + icon('phone') + 'Call</a><button type="button" class="act" data-copy="' + esc(H.address) + '">' + icon('copy') + 'Copy</button>' +
-      '<a class="act" href="' + gmaps(H.maps || H.name) + '" target="_blank" rel="noopener">' + icon('map') + 'Map</a><button type="button" class="act" data-taxi>' + icon('car') + 'Taxi card</button></div></div>';
+    return '<div class="hotels">' + D.hotels.map(function (H) {
+      return '<div class="hotel"><a class="hotel__top" href="#/hotel"><img src="' + H.image + '" alt="" loading="lazy"><span style="min-width:0"><span class="eyebrow">' + esc(H.tag) + '</span><span class="hotel__name" style="display:block">' + esc(H.name) + '</span><span class="hotel__addr" style="display:block">' + esc(H.address) + '</span></span></a>' +
+        '<div class="actions"><a class="act" href="tel:' + H.phoneHref + '">' + icon('phone') + 'Call</a><button type="button" class="act" data-copy="' + esc(H.address) + '">' + icon('copy') + 'Copy</button>' +
+        '<a class="act" href="' + gmaps(H.maps || H.name) + '" target="_blank" rel="noopener">' + icon('map') + 'Map</a><button type="button" class="act" data-taxi="' + H.id + '">' + icon('car') + 'Taxi card</button></div></div>';
+    }).join('') + '</div>';
   }
   function dressList() {
     return D.days.map(function (d) {
@@ -693,33 +655,36 @@
       '<div class="stack">' + hotelBlock() +
       '<section class="section"><div class="section__head"><h2 class="section__title">Emergency contacts</h2></div><div class="sos">' +
       D.emergency.map(function (e) { return '<div class="sos__item"><div><a class="sos__num" href="tel:' + e.number + '">' + e.number + '</a><span class="sos__label">' + esc(e.label) + '</span></div><button type="button" class="icon-btn" data-copy="' + e.number + '" aria-label="Copy ' + esc(e.label) + ' number">' + icon('copy', 'icon--sm') + '</button></div>'; }).join('') +
-      '</div><p class="tz-note">Hotel front desk: ' + esc(D.hotel.phone) + '</p></section>' +
+      '</div><p class="tz-note">' + D.hotels.map(function (h) { return esc(h.short || h.name) + ': ' + esc(h.phone); }).join(' · ') + '</p></section>' +
       '<section class="section"><div class="section__head"><h2 class="section__title">Venues</h2></div><div class="rows rows--inset">' + off.map(vrow).join('') + '</div></section>' +
       '<section class="section"><div class="section__head"><h2 class="section__title">Dress code</h2></div><div class="pad">' + dressList() + '</div></section>' +
       weatherBlock() +
       '<section class="section"><div class="section__head"><h2 class="section__title">At a glance</h2></div>' + factsGrid(D.city.facts, true) + '</section>' +
       '<section class="section"><div class="section__head"><h2 class="section__title">Conference guide</h2></div><div class="rows rows--inset">' +
-      rowLink('#/welcome', 'megaphone', 'Welcome message', 'From ' + esc(D.welcome.from) + ', CEO') + rowLink('#/city', 'globe', 'About ' + esc(EV.cityShort), 'City, weather and essentials') + rowLink('#/hotel', 'hotel', 'About the hotel', esc(D.hotel.name)) +
+      rowLink('#/welcome', 'megaphone', 'Welcome message', 'From ' + esc(D.welcome.from) + ', CEO') + rowLink('#/city', 'globe', 'Indonesia & ' + esc(EV.cityShort), 'Facts, weather and the market') + rowLink('#/explore', 'compass', 'Explore ' + esc(EV.cityShort), 'Landmarks and Mount Bromo') + rowLink('#/hotel', 'hotel', 'Your hotels', D.hotels.map(function (h) { return esc(h.short || h.name); }).join(' · ')) +
       '</div></section>' +
       '<section class="section"><div class="section__head"><h2 class="section__title">Account</h2></div><div class="rows rows--inset">' +
       (isAdmin() ? rowLink('#/admin', 'settings', 'Admin', 'Notices, agenda edits, attendees') : '') +
-      '<button type="button" class="row" data-account><span class="row__icon">' + icon('user', 'icon--sm') + '</span><span class="row__main"><span class="row__title">' + esc(state.user.guest ? 'Guest' : state.user.name) + '</span><span class="row__sub">My agenda, alerts and sign out</span></span><span class="row__end">' + icon('chev', 'icon--sm') + '</span></button></div></section>' +
+      '<button type="button" class="row" data-account><span class="row__icon">' + icon('user', 'icon--sm') + '</span><span class="row__main"><span class="row__title">' + esc(state.user.guest ? 'Guest' : state.user.name) + '</span><span class="row__sub">My agenda and sign out</span></span><span class="row__end">' + icon('chev', 'icon--sm') + '</span></button></div></section>' +
       '</div>' + foot();
   }
   function viewDress() {
     return '<div class="page-head wm-tower"><p class="eyebrow">Plan your wardrobe</p><h1 class="page-title">Dress code & weather</h1></div><div class="stack"><div class="pad">' + dressList() + '</div>' + weatherBlock() + '</div>' + foot();
   }
   function viewHotel() {
-    var H = D.hotel;
-    return '<div class="page-head"><p class="eyebrow">Your hotel</p><h1 class="page-title">' + esc(H.name) + '</h1></div><div class="photo-head photo-head--tall" style="background-image:url(' + H.cover + ')"></div>' +
-      '<div class="stack">' + hotelBlock() + (H.facts ? factsGrid(H.facts, true) : '') + '<div class="pad prose"><p>' + esc(H.description) + '</p></div>' +
-      '<div class="pad sd__actions">' + mapsLinks(H.maps || H.name) + '</div></div>' + foot();
+    return '<div class="page-head"><p class="eyebrow">Your home in ' + esc(EV.cityShort) + '</p><h1 class="page-title">Your hotels</h1><p class="lede">' + esc(D.hotelsIntro) + '</p></div><div class="photo-head photo-head--tall" style="background-image:url(' + D.hotel.cover + ')"></div>' +
+      '<div class="stack">' + D.hotels.map(function (H) {
+        return '<section class="section hotel-sec"><div class="section__head"><div><p class="eyebrow">' + esc(H.tag) + '</p><h2 class="section__title">' + esc(H.name) + '</h2></div></div>' +
+          '<div class="pad prose"><p>' + esc(H.text) + '</p></div><ul class="pad ticks">' + H.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' +
+          gallery(H.gallery, H.name) +
+          '<div class="actions pad"><a class="act" href="tel:' + H.phoneHref + '">' + icon('phone') + 'Call</a><button type="button" class="act" data-copy="' + esc(H.address) + '">' + icon('copy') + 'Copy</button><a class="act" href="' + gmaps(H.maps || H.name) + '" target="_blank" rel="noopener">' + icon('map') + 'Map</a><button type="button" class="act" data-taxi="' + H.id + '">' + icon('car') + 'Taxi card</button></div></section>';
+      }).join('') + '<div class="pad"><p class="tz-note" style="padding:0">' + esc(D.hotelsShared) + '</p></div></div>' + foot();
   }
   function viewVenue(k) {
     var v = D.venues[k]; if (!v) return viewInfo();
     if (k === 'westin') return viewHotel();
     var ss = ALL.filter(function (x) { return x.s.venue === k; }), p = v.place ? PLACE[v.place] : null;
-    var img = p ? p.image : k === 'gala' ? 'assets/img/scene-dusk.svg' : 'assets/img/scene-city.svg';
+    var img = p ? p.image : 'assets/img/ph-hotels.jpg';
     return '<div class="photo-head" style="background-image:url(' + img + ')"></div><div class="page-head" style="padding-top:16px"><p class="eyebrow">' + (v.building === 'hotel' ? esc(D.hotel.short) : 'Off-site venue') + '</p><h1 class="page-title">' + esc(v.name) + '</h1><p class="lede">' + esc(v.note) + '</p></div>' +
       '<div class="stack">' + (ss.length ? '<section class="section"><div class="section__head"><h2 class="section__title">Sessions here</h2><span class="eyebrow eyebrow--muted">' + ss.length + '</span></div><div class="rows rows--inset">' + ss.map(sessionRow).join('') + '</div></section>' : '') +
       (p ? '<div class="pad"><a class="btn btn--soft btn--block" href="#/place/' + p.id + '">About ' + esc(p.name) + '</a></div>' : '') +
@@ -732,7 +697,7 @@
   function topbar(r) {
     var base = r.split('/')[0], isTab = !PARENT[base];
     var left = isTab
-      ? '<a class="topbar__brand" href="#/home" aria-label="Home"><img src="assets/img/logo.svg" alt="" width="30" height="25"><span>' + esc(EV.short) + '<small>' + esc(EV.cityShort) + '</small></span></a><span class="topbar__spacer"></span>'
+      ? '<a class="topbar__brand" href="#/home" aria-label="' + esc(EV.name) + ' 2027, home"><img class="topbar__mark" src="' + EV.mark + '" alt="" width="64" height="28"><span class="topbar__name"><b>Filtrona Leadership</b><b>Conference <em>2027</em></b></span></a><span class="topbar__spacer"></span>'
       : '<button type="button" class="icon-btn topbar__back" data-back aria-label="Back">' + icon('back') + '</button><span class="topbar__title">' + (TITLES[base] || '') + '</span>';
     $('#topbar').innerHTML = '<div class="topbar__row">' + left + '<button type="button" class="icon-btn" data-notices aria-label="Notices">' + icon('bell') + '<span class="badge-dot" id="bell-dot"' + (activeNotices().length ? '' : ' hidden') + '></span></button>' + avatarHtml() + '</div>';
   }
@@ -821,8 +786,9 @@
     $('#lightbox').hidden = false; document.body.style.overflow = 'hidden';
   }
   function closeLightbox() { $('#lightbox').hidden = true; if ($('#sheet').hidden) document.body.style.overflow = ''; }
-  function openTaxi() {
-    $('#taxi-name').textContent = D.hotel.name; $('#taxi-addr').textContent = D.hotel.address; $('#taxi-tel').textContent = 'Tel ' + D.hotel.phone;
+  function openTaxi(id) {
+    var H = D.hotels.filter(function (h) { return h.id === id; })[0] || D.hotel;
+    $('#taxi-name').textContent = H.name; $('#taxi-addr').textContent = H.address; $('#taxi-tel').textContent = 'Tel ' + H.phone;
     $('#taxi-close').innerHTML = icon('close'); $('#taxi').hidden = false;
   }
   var toastT;
@@ -835,31 +801,6 @@
     }
     try { navigator.clipboard.writeText(text).then(function () { toast(label ? 'Copied ' + label : 'Copied: ' + (text.length > 40 ? text.slice(0, 40) + '…' : text)); }, fallback); } catch (e) { fallback(); }
   }
-  function toggleAlerts(btn) {
-    var a = alertState();
-    if (osOn()) {
-      if (a === 'blocked') { toast('Alerts are blocked for this site in your browser settings. Allow notifications there to turn them on.', 4500); return; }
-      if (a === 'unsupported') { toast('On iPhone, add the app to your Home Screen, open it from there, then turn alerts on.', 4500); return; }
-      var done = function (msg) { toast(msg); refreshAlertRows(); };
-      try {
-        if (a === 'on') { Promise.resolve(OS.User.PushSubscription.optOut()).then(function () { done('Phone alerts off. Notices still show in the app.'); }); }
-        else if (a === 'off') { Promise.resolve(OS.User.PushSubscription.optIn()).then(function () { done('Phone alerts on'); }); }
-        else { Promise.resolve(OS.Notifications.requestPermission()).then(function () { return OS.Notifications.permission ? OS.User.PushSubscription.optIn() : null; }).then(function () { done(OS.Notifications.permission ? 'Phone alerts on' : 'Alerts not allowed on this phone'); }); }
-      } catch (e) { toast('Couldn’t change alerts right now. Try again in a moment.'); }
-      return;
-    }
-    function refresh() { var r = btn && btn.closest('.rows'); if (r && btn.parentNode) { var tmp = document.createElement('div'); tmp.innerHTML = alertRow(); btn.replaceWith(tmp.firstChild); } }
-    if (a === 'on') { store.set('flc.alerts', false); toast('Phone alerts off. Notices still show in the app.'); refresh(); return; }
-    if (a === 'off') { store.set('flc.alerts', true); toast('Phone alerts on'); refresh(); return; }
-    if (a === 'blocked') { toast('Alerts are blocked for this site in your browser settings. Allow notifications there to turn them on.', 4500); return; }
-    try {
-      Notification.requestPermission().then(function (p) {
-        if (p === 'granted') store.set('flc.alerts', true);
-        toast(p === 'granted' ? 'Phone alerts on' : 'Alerts not allowed on this phone'); refresh();
-      });
-    } catch (e) { toast('This browser can’t show alerts'); }
-  }
-
   /* ---------- global events ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : e.target.parentElement, el;
@@ -872,7 +813,6 @@
     if ((el = t.closest('[data-close-sheet]'))) { closeSheet(); return; }
     if ((el = t.closest('[data-dismiss]'))) { var d = dismissed(); d.push(el.getAttribute('data-dismiss')); store.set('flc.dismissed', d.slice(-100)); renderNotices(); return; }
     if ((el = t.closest('[data-notices]'))) { noticesSheet(); return; }
-    if ((el = t.closest('[data-alerts]'))) { toggleAlerts(el); return; }
     if ((el = t.closest('[data-day]'))) { replaceRoute('agenda/' + el.getAttribute('data-day')); return; }
     if ((el = t.closest('[data-go]'))) { replaceRoute(el.getAttribute('data-go')); return; }
     if ((el = t.closest('[data-pf]'))) { state.people.f = el.getAttribute('data-pf'); $$('[data-pf]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); }); $('#att-list').innerHTML = attendeeList(); return; }
@@ -885,7 +825,7 @@
     if ((el = t.closest('[data-replay]'))) { closeSheet(); startOnboarding(); return; }
     if ((el = t.closest('[data-zoom]'))) { openLightbox(el.getAttribute('data-zoom'), el.getAttribute('data-cap')); return; }
     if ((el = t.closest('[data-copy]'))) { copy(el.getAttribute('data-copy')); return; }
-    if ((el = t.closest('[data-taxi]'))) { openTaxi(); return; }
+    if ((el = t.closest('[data-taxi]'))) { openTaxi(el.getAttribute('data-taxi')); return; }
     if ((el = t.closest('a[href^="#/"]'))) { e.preventDefault(); go(el.getAttribute('href').slice(2)); }
   });
   document.addEventListener('input', function (e) {
@@ -919,7 +859,7 @@
     var n = tidyName(raw);
     var match = attendees.people.filter(function (p) { return String(p.name).toLowerCase() === n.toLowerCase(); })[0];
     if (match) n = match.name;
-    return { name: n, greeting: n.split(' ')[0], initials: initials(n), role: '' };
+    return { name: n, greeting: (match && match.greet) || n.split(' ')[0], initials: initials(n), role: '' };
   }
   function adminUser(a) { return { name: a.name, greeting: a.greeting || 'Admin', initials: a.initials || 'A', role: 'admin' }; }
   function passOk(a, p) { var up = String(a.password), q = String(p || '').trim(); return up === q || up.replace(/\.$/, '') === q.replace(/\.$/, ''); }
@@ -961,13 +901,13 @@
   function startOnboarding() {
     var w = D.welcome, u = state.user;
     var slides = [
-      '<div class="slide"><div class="slide__photo slide__photo--banner" style="background-image:url(assets/img/scene-dusk.svg)"><img class="slide__logo" src="assets/img/logo.svg" alt=""><img class="slide__banner" src="' + EV.banner + '" alt="' + esc(EV.name) + ' 2027 · ' + esc(EV.theme) + '"></div><div class="slide__content slide__sheet">' +
+      '<div class="slide"><div class="slide__photo slide__photo--logo"><img class="slide__lockup" src="' + EV.logo + '" alt="Filtrona, 100 years, 1927 to 2027. 100 years of innovation, one future to build."></div><div class="slide__content slide__sheet">' +
         '<p class="eyebrow">Welcome' + (u && !u.guest ? ', ' + esc(u.greeting || u.name) : '') + '</p><h1 class="slide__title">100 Years of Innovation. <em>One Future to Build.</em></h1>' +
-        '<p class="slide__quote">' + esc(EV.centennial) + ' · ' + esc(EV.name) + '<small>' + esc(EV.dates) + ' · ' + esc(EV.city) + '</small></p></div></div>',
-      '<div class="slide"><div class="slide__photo" style="background-image:url(assets/img/scene-bridge.svg)"></div><div class="slide__content slide__sheet">' +
+        '<p class="slide__quote">' + esc(EV.title) + '<small>' + esc(EV.dates) + ' · ' + esc(EV.city) + '</small></p></div></div>',
+      '<div class="slide"><div class="slide__photo" style="background-image:url(assets/img/ph-suramadu.jpg)"></div><div class="slide__content slide__sheet">' +
         '<p class="eyebrow">Your destination</p><h1 class="slide__title">Surabaya, the City of Heroes</h1>' +
         '<div class="slide__stats"><div class="slide__stat"><b>31–32°</b><span>by day</span></div><div class="slide__stat"><b>UTC+7</b><span>WIB time</span></div><div class="slide__stat"><b>IDR</b><span>Rupiah</span></div></div></div></div>',
-      '<div class="slide slide--short"><div class="slide__photo" style="background-image:url(assets/img/scene-city.svg)"></div><div class="slide__content slide__sheet">' +
+      '<div class="slide slide--short"><div class="slide__photo" style="background-image:url(assets/img/ph-hotels.jpg)"></div><div class="slide__content slide__sheet">' +
         '<p class="eyebrow">The programme</p><h1 class="slide__title">Four days, one future</h1><div class="slide__days">' +
         D.days.map(function (d) { return '<div class="slide__day"><b>' + d.label + '<span>' + shortDay(d) + '</span></b><p>' + esc(d.highlight || d.title) + '</p></div>'; }).join('') + '</div></div></div>'
     ];
@@ -1062,7 +1002,6 @@
   if (savedOk) { state.user = savedUser; enterApp(); }
   else show('screen-login');
   syncLive();
-  startOneSignal();
   if (inFrame) { try { window.parent.postMessage({ flc: 'ready' }, window.FLC_PREVIEW_HOST ? '*' : location.origin); } catch (e) {} }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FLC_NO_SW) {

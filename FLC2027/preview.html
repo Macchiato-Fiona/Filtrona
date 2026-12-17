@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--BUILD:HEAD-START-->
-<title>FLC 2027 Phone Preview</title>
+<title>Filtrona Leadership Conference 2027 · Phone preview</title>
 <!--BUILD:HEAD-END-->
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
+<link rel="icon" type="image/png" href="assets/icons/favicon-48.png">
 <!--BUILD:STYLE-START-->
 <style>
 /* Phone preview studio for laptops: controls on the left, a true-size phone on the right.
@@ -16,9 +16,9 @@
 @font-face { font-family: "Barlow"; font-weight: 600; src: url("assets/fonts/barlow-latin-600-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("assets/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); font-display: swap; }
 :root {
-  --green: #86B52C; --green-700: #44701A; --green-50: #F3F8EA; --green-100: #E4F0CF;
-  --bg: #EEF2EC; --panel: #FFFFFF; --fg: #17241C; --muted: #5D6B62; --faint: #8A968E; --line: #E1E8DF;
-  --bezel: #10291B;
+  --green: #0A8AD0; --green-700: #075E9C; --green-50: #EDF7FD; --green-100: #D4ECFA;
+  --bg: #ECF3F9; --panel: #FFFFFF; --fg: #14223F; --muted: #546A82; --faint: #8598AC; --line: #DCE8F2;
+  --bezel: #0E2E55;
   --f: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-num: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   color-scheme: light;
@@ -35,7 +35,7 @@ button { cursor: pointer; }
 .panel { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 22px 20px 28px; display: grid; gap: 22px; align-content: start; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand img { width: 34px; }
-.brand b { font-family: var(--f-num); font-size: 22px; letter-spacing: .03em; display: block; line-height: 1; }
+.brand b { font-family: var(--f-body); font-size: 16px; font-weight: 700; color: #202C6A; display: block; line-height: 1.15; }
 .brand span { font-size: 13px; color: var(--muted); }
 .group { display: grid; gap: 8px; }
 .label { font-family: var(--f-num); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--green-700); }
@@ -60,15 +60,15 @@ select, input[type="datetime-local"] { width: 100%; min-height: 40px; border: 1.
 .stage__meta b { color: var(--fg); font-weight: 600; }
 .holder { transform-origin: center center; }
 /* Three phone families: Dynamic Island iPhones, home-button iPhones, punch-hole Android */
-.phone { position: relative; padding: 12px; border-radius: 62px; background: var(--bezel); box-shadow: 0 0 0 2px #2A4535, 0 30px 70px rgba(16,41,27,.28), 0 8px 18px rgba(16,41,27,.18); }
-.screen { position: relative; overflow: hidden; border-radius: 50px; background: #FBFDF9; }
+.phone { position: relative; padding: 12px; border-radius: 62px; background: var(--bezel); box-shadow: 0 0 0 2px #1E3A5F, 0 30px 70px rgba(14,46,85,.28), 0 8px 18px rgba(14,46,85,.18); }
+.screen { position: relative; overflow: hidden; border-radius: 50px; background: #FAFDFF; }
 /* Status bar and home indicator float over the app, like a real phone */
-.status { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 8px 32px 0 38px; font-weight: 600; font-size: 15px; color: #17241C; background: transparent; pointer-events: none; font-variant-numeric: tabular-nums; transition: color .2s ease; }
+.status { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 8px 32px 0 38px; font-weight: 600; font-size: 15px; color: #14223F; background: transparent; pointer-events: none; font-variant-numeric: tabular-nums; transition: color .2s ease; }
 .status.is-light { color: #fff; }
 .island { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 124px; height: 36px; border-radius: 20px; background: #000; }
 .sb-icons { display: flex; gap: 5px; align-items: center; }
 .sb-icons svg { width: 17px; height: 12px; }
-iframe { border: 0; display: block; background: #FBFDF9; position: absolute; inset: 0; width: 100%; height: 100%; }
+iframe { border: 0; display: block; background: #FAFDFF; position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-ind { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 22px; display: grid; place-items: center; background: transparent; pointer-events: none; }
 .home-ind i { width: 140px; height: 5px; border-radius: 5px; background: #111; }
 .home-btn { display: none; }
@@ -76,10 +76,10 @@ iframe { border: 0; display: block; background: #FBFDF9; position: absolute; ins
 .phone--home { border-radius: 58px; padding: 78px 16px 92px; }
 .phone--home .screen { border-radius: 4px; }
 .phone--home .status { height: 20px; padding: 0 8px; font-size: 12px; }
-.phone--home .island { width: 64px; height: 6px; top: -44px; border-radius: 6px; background: #2A4535; }
+.phone--home .island { width: 64px; height: 6px; top: -44px; border-radius: 6px; background: #1E3A5F; }
 .phone--home .status { padding: 0 8px; }
 .phone--home .home-ind { display: none; }
-.phone--home .home-btn { display: block; position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 0 0 2px #2F4D3B; }
+.phone--home .home-btn { display: block; position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 0 0 2px #2A4A70; }
 /* Android: thin bezels, punch-hole camera, gesture bar */
 .phone--punch { border-radius: 44px; padding: 10px; }
 .phone--punch .screen { border-radius: 36px; }
@@ -100,7 +100,7 @@ iframe { border: 0; display: block; background: #FBFDF9; position: absolute; ins
 <!--BUILD:BODY-START-->
 <div class="studio">
   <aside class="panel" aria-label="Preview controls">
-    <div class="brand"><img src="assets/img/logo.svg" alt="" width="34" height="28"><div><b>FLC 2027</b><span>Phone preview</span></div></div>
+    <div class="brand"><img src="assets/img/logo-100-mark.webp" alt="" width="64" height="28" style="width:64px;height:auto"><div><b>Filtrona Leadership Conference 2027</b><span>Phone preview</span></div></div>
 
     <p class="note warn" id="file-warn" hidden>This page is opened as a local file, so sign-in shortcuts and auto-refresh can’t work. Open it through a local server instead (see the README, “Preview on a laptop”).</p>
 
@@ -172,7 +172,7 @@ iframe { border: 0; display: block; background: #FBFDF9; position: absolute; ins
               <svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.8"/><rect x="23.5" y="4" width="2" height="4" rx="1" opacity=".45"/></svg>
             </span>
           </div>
-          <iframe id="frame" title="FLC 2027 app preview"></iframe>
+          <iframe id="frame" title="Filtrona Leadership Conference 2027 app preview"></iframe>
           <div class="home-ind"><i></i></div>
         </div>
         <span class="home-btn" aria-hidden="true"></span>
@@ -233,7 +233,7 @@ iframe { border: 0; display: block; background: #FBFDF9; position: absolute; ins
   function drawControls() {
     chips($('#devices'), DEVICES.map(function (d) { return [d.name, d.id]; }), st.device, 'data-dev');
     chips($('#screens'), SCREENS, live.screen === 'app' ? (st.route || '').split('/')[0] === 'agenda' ? 'agenda/d1' : st.route : '', 'data-route');
-    var people = [['Guest', 'Guest'], ['Manfei Qi', 'Manfei Qi'], ['Yi Yi Thia', 'Yi Yi Thia']].concat(USERS.map(function (u) { return [u.name === u.name.toUpperCase() ? 'Admin' : u.name, u.name]; }));
+    var people = [['Guest', 'Guest'], ['Qi Man Fei', 'Qi Man Fei'], ['Yi Yi Thia', 'Yi Yi Thia']].concat(USERS.map(function (u) { return [u.name === u.name.toUpperCase() ? 'Admin' : u.name, u.name]; }));
     if (st.user && !people.some(function (x) { return x[1] === st.user; })) people.splice(1, 0, [st.user, st.user]);
     chips($('#users'), people, st.user, 'data-user');
     $('#clock').value = st.clock; $('#clock-custom').hidden = st.clock !== 'custom'; $('#clock-custom').value = st.custom;
